@@ -1,0 +1,27 @@
+{
+  "name": "wms-exception-desk",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Exception desk for a warehouse running a WMS with an AutoStore-style system",
+  "license": "MIT",
+  "workspaces": [
+    "packages/domain",
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w @wms/domain && npm run build -w @wms/api && npm run build -w @wms/web",
+    "test": "npm test -w @wms/domain && npm test -w @wms/api && npm test -w @wms/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "sim": "npm run sim -w @wms/domain --",
+    "report": "npm run report -w @wms/domain --",
+    "explain": "npm run explain -w @wms/domain --",
+    "start": "node apps/api/dist/main.js"
+  },
+  "overrides": {
+    "@apollo/server": "^5.0.0"
+  }
+}

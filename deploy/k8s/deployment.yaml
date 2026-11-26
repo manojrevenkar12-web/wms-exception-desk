@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wms-exception-desk
+  labels: { app: wms-exception-desk }
+spec:
+  # The live desk keeps its demo state in memory, so one replica; a real deployment reads the WMS instead.
+  replicas: 1
+  selector:
+    matchLabels: { app: wms-exception-desk }
+  template:
+    metadata:
+      labels: { app: wms-exception-desk }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: desk
+          image: ghcr.io/manojrevenkar12-web/wms-exception-desk:latest
+          ports: [{ containerPort: 3000, name: http }]
+          env:
+            - { name: PORT, value: "3000" }
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wms-exception-desk
+spec:
+  selector: { app: wms-exception-desk }
+  ports: [{ port: 80, targetPort: http, name: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wms-exception-desk
+spec:
+  rules:
+    - host: desk.example.internal
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: wms-exception-desk, port: { name: http } } }

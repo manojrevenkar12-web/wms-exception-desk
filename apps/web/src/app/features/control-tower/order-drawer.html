@@ -1,0 +1,90 @@
+<div class="scrim" (click)="closed.emit()" aria-hidden="true"></div>
+<aside #panel class="drawer" role="dialog" aria-modal="true" [attr.aria-label]="'Order ' + orderId()" (keydown.escape)="closed.emit()">
+  <header class="head">
+    <div>
+      <span class="eyebrow">Order</span>
+      <h2 class="mono">{{ orderId() }}</h2>
+    </div>
+    <button type="button" class="btn close" (click)="closed.emit()" aria-label="Close">✕</button>
+  </header>
+
+  @switch (state().status) {
+    @case ("loading") {
+      <div class="skel" role="status" aria-label="Loading order"></div>
+    }
+    @case ("error") {
+      @if (state(); as s) {
+        @if (s.status === "error") {
+          <wms-error-state title="This order did not load." [message]="s.message" (retry)="load()" />
+        }
+      }
+    }
+    @case ("ready") {
+      @if (order(); as o) {
+        <section class="facts">
+          <div><span class="eyebrow">Carrier</span><strong>{{ o.carrier }} · {{ o.cutoff }}</strong></div>
+          <div><span class="eyebrow">Time left</span><strong class="mono">{{ fmt(o.minutesToCutoff) }}</strong></div>
+          <div><span class="eyebrow">Stuck since</span><strong class="mono">{{ o.stuckSince }}</strong></div>
+          <div><span class="eyebrow">Stage</span><strong>{{ o.stage }}</strong></div>
+        </section>
+
+        <section class="diag" [class.low]="o.confidence < 0.8">
+          <span class="eyebrow">Diagnosis</span>
+          <h3>{{ o.cause ? CAUSE[o.cause] : "Unclear" }}</h3>
+          <p class="conf">Confidence {{ (o.confidence * 100).toFixed(0) }}% · {{ confidenceLabel(o.confidence) }}</p>
+          @if (o.diagnosis.candidates.length > 1) {
+            <p class="cands">Could also be: {{ alsoCould(o) }}</p>
+          }
+          <ul class="evidence">
+            @for (e of o.evidence; track e) {
+              <li class="mono">{{ e }}</li>
+            }
+          </ul>
+        </section>
+
+        <section class="fix">
+          <span class="eyebrow">Fix</span>
+          <p>{{ o.fixLabel ?? "Investigate the order" }}</p>
+          <p class="owner">
+            @if (o.automatic) {
+              <span class="badge auto">Automatic</span> safe to run without a person
+            } @else {
+              <span class="badge person">Needs a person</span> {{ o.owner }}
+            }
+          </p>
+          @if (o.status === "stuck" && o.suggestedAction) {
+            @if (needsPerson()) {
+              <label class="name">
+                <span>Your name, recorded with the fix</span>
+                <input type="text" [ngModel]="person()" (ngModelChange)="person.set($event)" autocomplete="name" placeholder="e.g. A. Weber" />
+              </label>
+            }
+            <button type="button" class="btn btn-primary" [disabled]="!canFix()" (click)="apply()">
+              {{ busy() ? "Applying…" : ACTION[o.suggestedAction] }}
+            </button>
+          }
+          @if (result(); as r) {
+            <p class="result" [class.ok]="r.effective" role="status">{{ r.message }}@if (r.effective) { · {{ r.makesCutoff ? "makes the cutoff" : "misses the cutoff" }}}</p>
+          }
+          @if (fixError(); as err) {
+            <p class="result bad" role="alert">{{ err }}</p>
+          }
+        </section>
+
+        <section class="log">
+          <span class="eyebrow">Event log the desk read</span>
+          <ol>
+            @for (e of o.events; track $index) {
+              <li [class.key]="e.type.includes('FAIL') || e.type.includes('DOWN') || e.type.includes('SHORT') || e.type.includes('HOLD') || e.type.includes('FIX')">
+                <span class="t mono">{{ e.at }}</span>
+                <span class="type mono">{{ e.type }}</span>
+                <span class="data mono">{{ e.data | json }}</span>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    }
+    @default {}
+  }
+</aside>

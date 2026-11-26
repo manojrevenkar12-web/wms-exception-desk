@@ -1,0 +1,23 @@
+seeds:
+  dev: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  heldout: [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]
+days_per_seed: 5
+live: {seed: 7, day: 0, now: "15:10"}   # the snapshot the API serves as "now"
+
+# Everything below is assumed, not measured. The README's Limits section lists what depends on it.
+assumptions:
+  fault_rates:                  # per order unless noted
+    wave_not_released: 0.008    # order missed by wave planning (e.g. no route assigned)
+    credit_hold: 0.004          # ERP put the order on credit hold
+    missing_master_data: 0.006  # an item without weight: the carrier label is rejected
+    hazmat_service: 0.004       # hazmat item booked on a service that may not carry it
+    carrier_label_error: 0.012  # carrier API error when printing the label
+    inventory_mismatch_per_line: 0.004   # the bin holds less than the WMS believes
+  log_gap_rate: 0.08            # the key evidence event is missing from the log the desk reads
+  decoy_rate: 0.05              # an earlier, already resolved problem is in the log
+  manual_accuracy: 0.88         # a person reading the logs finds the true cause
+  finance_releases_hold: 0.7    # finance approves a credit-held order the same day
+  replenishment:
+    min_fill: 0.2               # min/max: refill bins at or below 20% of capacity
+    safety_units: 2             # wave-aware: refill bins whose stock is below wave demand + 2
+    moves_per_wave: 12          # refill capacity before each wave, the same for both policies

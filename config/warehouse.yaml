@@ -1,0 +1,26 @@
+# The simulated warehouse: a food and drugstore distribution centre with an AutoStore-style
+# goods-to-person system for small fast movers and manual aisles for bulky items.
+day_start: "06:00"
+order_window: {from: "06:00", to: "15:30"}   # orders arrive in this window
+orders_per_day: 1500
+lines_per_order: {min: 1, max: 5}
+qty_per_line: {min: 1, max: 3}
+skus: 600
+asrs_share: 0.70            # share of SKUs stored in AutoStore bins
+hazmat_sku_share: 0.03
+bin_capacity: 40            # units per AutoStore bin; fast movers get several bins
+ports: 8                    # AutoStore picking ports
+carriers:
+  - {code: DPD, cutoff: "16:00", share: 0.35, hazmat: false}
+  - {code: DHL, cutoff: "17:30", share: 0.45, hazmat: true}
+  - {code: UPS, cutoff: "18:30", share: 0.20, hazmat: true}
+waves: ["06:30", "08:00", "09:30", "11:00", "12:30", "14:00", "15:00", "16:00"]
+processing_minutes:         # nominal time per stage once an order is released
+  allocate: 2
+  pick_asrs: 12
+  pick_manual: 25
+  pack: 8
+  label: 2
+  load: 15
+port_outages_per_day: 2
+port_outage_minutes: {min: 20, max: 90}

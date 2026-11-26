@@ -1,0 +1,106 @@
+@switch (state().status) {
+  @case ("loading") {
+    <wms-skeleton label="Loading results" />
+  }
+  @case ("error") {
+    @if (state(); as s) {
+      @if (s.status === "error") {
+        <wms-error-state title="The results did not load." [message]="s.message" (retry)="load()" />
+      }
+    }
+  }
+  @case ("empty") {
+    <wms-empty-state eyebrow="No results yet" title="Nothing has been simulated.">Run <code>npm run sim -- --split dev</code>, then <code>npm run report</code>.</wms-empty-state>
+  }
+  @case ("ready") {
+    @if (r(); as r) {
+      <section class="intro" wmsReveal="0">
+        <span class="eyebrow">{{ r.split === "heldout" ? "Held-out seeds, run once" : "Dev seeds" }} · {{ r.meta.seeds.length }} seeds × 5 days × 1,500 orders · code {{ r.meta.code_hash }}</span>
+        <h1>What the desk changes</h1>
+        <p>Every design saw the same orders, faults, port outages and log gaps. Today, the shift lead finds stuck orders in backlog reports and people read the logs. The desk finds them within minutes, explains them, and runs the safe fixes itself.</p>
+      </section>
+
+      <section class="tiles" aria-label="Headline results">
+        <article class="tile" wmsReveal="1"><span class="eyebrow">Missed cutoffs per 1,000 orders</span><strong class="mono">{{ one(stat("platform", "missed_per_1k").mean) }}</strong><span>today {{ one(stat("today", "missed_per_1k").mean) }}</span></article>
+        <article class="tile" wmsReveal="2"><span class="eyebrow">Minutes before anyone notices</span><strong class="mono">{{ stat("platform", "minutes_unnoticed").mean | number: "1.0-0" }}</strong><span>today {{ stat("today", "minutes_unnoticed").mean | number: "1.0-0" }} (median)</span></article>
+        <article class="tile" wmsReveal="3"><span class="eyebrow">Support hours per 1,000 orders</span><strong class="mono">{{ one(stat("platform", "support_hours_per_1k").mean) }}</strong><span>today {{ one(stat("today", "support_hours_per_1k").mean) }}</span></article>
+        <article class="tile" wmsReveal="4"><span class="eyebrow">Fixed without a person</span><strong class="mono">{{ pct(stat("platform", "automatic_share").mean) }}</strong><span>of stuck orders</span></article>
+      </section>
+
+      <section class="block">
+        <h2>Missed carrier cutoffs</h2>
+        <wms-bar-list [bars]="bars('missed_per_1k')" caption="Orders that missed their cutoff after getting stuck, per 1,000 orders" [format]="one" />
+      </section>
+
+      <section class="block">
+        <h2>Customer-service time</h2>
+        <wms-bar-list [bars]="bars('support_hours_per_1k')" caption="Hours per 1,000 orders spent finding and fixing stuck orders" [format]="one" />
+      </section>
+
+      <section class="block">
+        <h2>All designs</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Design</th>
+                <th class="num">Missed / 1k</th>
+                <th class="num">Stuck / 1k</th>
+                <th class="num">Minutes unnoticed</th>
+                <th class="num">Support h / 1k</th>
+                <th class="num">Automatic</th>
+                <th class="num">Wrong fixes / 1k</th>
+                <th class="num">Credit holds released</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (d of r.designs; track d.name) {
+                <tr [class.hl]="d.name === 'platform'">
+                  <td>{{ d.label }}</td>
+                  <td class="num mono">{{ one(stat(d.name, "missed_per_1k").mean) }}</td>
+                  <td class="num mono">{{ one(stat(d.name, "incidents_per_1k").mean) }}</td>
+                  <td class="num mono">{{ stat(d.name, "minutes_unnoticed").mean | number: "1.0-0" }}</td>
+                  <td class="num mono">{{ one(stat(d.name, "support_hours_per_1k").mean) }}</td>
+                  <td class="num mono">{{ pct(stat(d.name, "automatic_share").mean) }}</td>
+                  <td class="num mono">{{ stat(d.name, "wrong_actions_per_1k").mean | number: "1.2-2" }}</td>
+                  <td class="num mono" [class.bad]="heldReleased(d.name) > 0">{{ heldReleased(d.name) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="two">
+        <div class="block">
+          <h2>AutoStore refill</h2>
+          <p class="lede">Min/max refills bins that fell below 20%. Wave-aware refills what the next wave will pick. Both get the same refill capacity per wave.</p>
+          <table class="table">
+            <thead><tr><th>Policy</th><th class="num">Lines short / 1k</th><th class="num">Refill moves / 1k</th></tr></thead>
+            <tbody>
+              <tr><td>Min/max</td><td class="num mono">{{ one(stat("today", "stockout_lines_per_1k").mean) }}</td><td class="num mono">{{ one(stat("today", "refill_moves_per_1k").mean) }}</td></tr>
+              <tr class="hl"><td>Wave-aware</td><td class="num mono">{{ one(stat("today_wave_refill", "stockout_lines_per_1k").mean) }}</td><td class="num mono">{{ one(stat("today_wave_refill", "refill_moves_per_1k").mean) }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="block">
+          <h2>By cause</h2>
+          <p class="lede">Stuck orders and missed cutoffs, pooled over seeds: today against the platform.</p>
+          <table class="table">
+            <thead><tr><th>Cause</th><th class="num">Today stuck / missed</th><th class="num">Platform stuck / missed</th></tr></thead>
+            <tbody>
+              @for (c of causes; track c) {
+                <tr>
+                  <td>{{ CAUSE[c] }}</td>
+                  <td class="num mono">{{ byCause("today", c).incidents }} / {{ byCause("today", c).missed }}</td>
+                  <td class="num mono">{{ byCause("platform", c).incidents }} / {{ byCause("platform", c).missed }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+  @default {}
+}

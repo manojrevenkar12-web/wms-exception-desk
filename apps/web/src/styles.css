@@ -1,0 +1,165 @@
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/* Theme tokens. src/app/core/tokens.ts mirrors the values JavaScript needs. */
+:root {
+  --bg: #0e1214;
+  --panel: #151b1e;
+  --panel-2: #1b2327;
+  --panel-3: #222c31;
+  --line: #2a343a;
+  --line-2: #3a464d;
+  --ink: #e8edef;
+  --ink-2: #aab6bc;
+  --muted: #7d8b92;
+
+  /* status, reserved: always shown with a word or icon too */
+  --risk: #f2a93b;
+  --moving: #2bb39a;
+  --danger: #ef5a43;
+  --person: #8f86f0;
+
+  /* categorical series, validated on --panel */
+  --s-platform: #2bb39a;
+  --s-today: #ef6a43;
+  --s-other: #8f86f0;
+
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.5rem;
+  --fs-display: clamp(1.9rem, 3.2vw, 2.6rem);
+  --fs-figure: 2rem;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  --radius: 6px;
+  --radius-sm: 3px;
+  --page: 1240px;
+  --drawer: 520px;
+
+  --dur-instant: 100ms;
+  --dur-quick: 180ms;
+  --dur-standard: 280ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--risk);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-2) var(--sp-3);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  transition: background var(--dur-quick) var(--ease-out), transform var(--dur-instant) var(--ease-out), border-color var(--dur-quick) var(--ease-out);
+}
+.btn:hover {
+  background: var(--panel-3);
+  border-color: var(--ink-2);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--moving);
+  border-color: var(--moving);
+  color: #06201b;
+  font-weight: 600;
+}
+.btn-primary:hover {
+  background: #3cc7ad;
+  border-color: #3cc7ad;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

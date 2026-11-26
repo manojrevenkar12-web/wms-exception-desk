@@ -1,0 +1,6 @@
+services:
+  desk:
+    build: .
+    image: wms-exception-desk:local
+    ports: ["3000:3000"]
+    restart: unless-stopped

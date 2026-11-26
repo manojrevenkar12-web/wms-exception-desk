@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  domain-and-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck -w @wms/domain && npm run typecheck -w @wms/api
+      - name: Domain tests
+        run: npm test -w @wms/domain
+      - name: API tests (REST + GraphQL)
+        run: npm test -w @wms/api
+      - name: Reports are current
+        run: npm run report -- --check
+      - name: Held-out seeds stay locked
+        run: |
+          set +e
+          npm run sim -- --split heldout
+          test $? -ne 0
+
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Unit tests (Karma, headless Chrome)
+        run: npm test -w @wms/web
+      - name: Production build
+        run: npm run build -w @wms/web
+
+  image:
+    runs-on: ubuntu-latest
+    needs: [domain-and-api, dashboard]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the container
+        run: docker build -t wms-exception-desk:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name desk -p 3000:3000 wms-exception-desk:ci
+          for i in $(seq 1 30); do curl -fs localhost:3000/api/health && break; sleep 1; done
+          curl -fs localhost:3000/api/desk/summary
+          curl -fs -X POST localhost:3000/graphql -H 'content-type: application/json' -d '{"query":"{ summary { stuck } }"}'
+          curl -fs localhost:3000/ | grep -q wms-root

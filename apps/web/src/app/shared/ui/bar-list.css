@@ -1,0 +1,13 @@
+.bars { margin: 0; display: grid; gap: 2px; }
+figcaption { margin-bottom: var(--sp-2); }
+.row { display: grid; grid-template-columns: minmax(200px, 380px) minmax(0, 1fr) 120px; gap: var(--sp-4); align-items: center; min-height: 32px; padding-inline: var(--sp-2); border-radius: var(--radius-sm); font-size: var(--fs-sm); }
+.row.hover { background: var(--panel-2); }
+.label { color: var(--ink-2); }
+.label.strong { color: var(--ink); font-weight: 600; }
+.track { height: 10px; position: relative; }
+.fill { position: absolute; inset: 0; transform-origin: left center; border-radius: 0 4px 4px 0; background: var(--muted); transition: transform var(--dur-standard) var(--ease-out); }
+.fill.platform { background: var(--s-platform); }
+.fill.today { background: var(--s-today); }
+.value { text-align: right; }
+.sd { color: var(--muted); font-size: var(--fs-xs); }
+@media (max-width: 760px) { .row { grid-template-columns: 1fr 90px; } .track { grid-column: 1 / -1; grid-row: 2; } }

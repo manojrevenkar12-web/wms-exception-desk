@@ -1,0 +1,23 @@
+# How each design finds and handles stuck orders.
+scan_every_minutes: 5           # the desk looks for stuck orders this often
+stage_sla_minutes:              # an order is "stuck" when it stays in a stage longer than this
+  created: 20                   # after its wave time
+  released: 10
+  picking: 40
+  packed: 10
+confidence_gate: 0.8            # automatic fixes only at or above this diagnosis confidence
+support_staff: 2                # customer-service people handling stuck orders, both designs
+backlog_reports: ["10:00", "13:00", "15:00", "16:30"]   # today: when the shift lead checks the backlog
+minutes:
+  review_with_evidence: 4       # a person reviews a desk diagnosis and applies the fix
+  manual_investigation: 22      # a person reads WMS, WCS and carrier logs to find the cause
+  retry_after_wrong_fix: 30     # a wrong fix is noticed on the next pass
+action_minutes:                 # from the fix being applied to the order moving again
+  release_now: 0
+  emergency_replenish: 12
+  reassign_port: 2
+  retry_label: 1
+  cycle_count: 15
+  fix_master_data: 8
+  change_service: 6
+  release_hold: 0

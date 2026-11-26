@@ -1,0 +1,99 @@
+<section class="intro">
+  <div wmsReveal="0">
+    <span class="eyebrow">Control tower · now {{ board()?.summary?.now ?? "--:--" }}</span>
+    <h1>Orders that will not ship by themselves</h1>
+    <p>The desk reads the order header in the WMS and the event log, names the cause, and proposes the fix. Safe fixes run on their own; the rest need a named person.</p>
+  </div>
+  <div class="actions" wmsReveal="1">
+    <button type="button" class="btn btn-primary" [disabled]="running() || automaticNow().length === 0" (click)="runAutomatic()">
+      {{ running() ? "Running…" : "Run " + automaticNow().length + " automatic fixes" }}
+    </button>
+    <button type="button" class="btn" (click)="reset()">Reset demo</button>
+  </div>
+</section>
+@if (note(); as n) {
+  <p class="note" role="status">{{ n }}</p>
+}
+
+@switch (state().status) {
+  @case ("loading") {
+    <wms-skeleton label="Loading stuck orders" />
+  }
+  @case ("error") {
+    @if (state(); as s) {
+      @if (s.status === "error") {
+        <wms-error-state [message]="s.message" (retry)="load()" />
+      }
+    }
+  }
+  @case ("empty") {
+    <wms-empty-state eyebrow="All moving" title="No stuck orders right now.">Every order is moving through the warehouse. The desk scans again every 5 minutes.</wms-empty-state>
+  }
+  @case ("ready") {
+    @if (board(); as b) {
+      <section class="tiles" aria-label="Desk summary">
+        <article class="tile" wmsReveal="1"><span class="eyebrow">Stuck</span><strong class="mono">{{ b.summary.stuck }}</strong><span>orders not moving</span></article>
+        <article class="tile late" wmsReveal="2"><span class="eyebrow">Too late</span><strong class="mono">{{ b.summary.atRisk }}</strong><span>miss the cutoff even if fixed now</span></article>
+        <article class="tile auto" wmsReveal="3"><span class="eyebrow">Automatic</span><strong class="mono">{{ b.summary.automaticReady }}</strong><span>safe fixes ready to run</span></article>
+        <article class="tile person" wmsReveal="4"><span class="eyebrow">With a person</span><strong class="mono">{{ b.summary.waitingForPerson }}</strong><span>waiting for finance or the floor</span></article>
+      </section>
+
+      <div class="chips" role="group" aria-label="Filter by cause">
+        <button type="button" class="chip" [class.on]="!cause()" (click)="pickCause(null)">All <span class="mono">{{ b.items.length }}</span></button>
+        @for (c of causes(); track c[0]) {
+          <button type="button" class="chip" [class.on]="cause() === c[0]" (click)="pickCause(c[0])">{{ CAUSE[c[0]] }} <span class="mono">{{ c[1] }}</span></button>
+        }
+      </div>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Order</th>
+              <th scope="col">Cutoff</th>
+              <th scope="col" class="countdown-h">Time left</th>
+              <th scope="col">Stuck since</th>
+              <th scope="col">Cause</th>
+              <th scope="col">Fix</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of rows(); track x.orderId) {
+              <tr tabindex="0" (click)="open.set(x.orderId)" (keydown.enter)="open.set(x.orderId)" [attr.data-testid]="'row-' + x.orderId" [attr.aria-label]="'Open order ' + x.orderId">
+                <td class="mono">{{ x.orderId }}</td>
+                <td>{{ x.carrier }} <span class="mono">{{ x.cutoff }}</span></td>
+                <td>
+                  <div class="countdown" [class]="'countdown ' + urgency(x.minutesToCutoff, x.makesCutoffIfFixedNow)">
+                    <span class="bar" aria-hidden="true"><span class="fill" [style.transform]="'scaleX(' + share(x.minutesToCutoff) + ')'"></span></span>
+                    <span class="mono">{{ fmt(x.minutesToCutoff) }}</span>
+                    @if (!x.makesCutoffIfFixedNow) {
+                      <span class="tag">too late</span>
+                    }
+                  </div>
+                </td>
+                <td class="mono">{{ x.stuckSince }}</td>
+                <td>
+                  {{ x.cause ? CAUSE[x.cause] : "Unclear" }}
+                  <span class="conf mono" [class.low]="x.confidence < 0.8">{{ (x.confidence * 100).toFixed(0) }}%</span>
+                </td>
+                <td>
+                  {{ x.suggestedAction ? ACTION[x.suggestedAction] : "Investigate" }}
+                  <span class="who" [class.auto]="x.automatic">{{ x.automatic ? "automatic" : x.owner }}</span>
+                </td>
+                <td><span class="status" [class]="'status ' + x.status">{{ x.status === "waiting_for_person" ? "with a person" : x.status }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="none">No stuck orders with this cause.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+  @default {}
+}
+
+@if (open(); as id) {
+  <wms-order-drawer [orderId]="id" (closed)="open.set(null)" (changed)="load(true)" />
+}

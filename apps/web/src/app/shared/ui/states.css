@@ -1,0 +1,13 @@
+.skel-page { display: grid; gap: var(--sp-3); padding-block: var(--sp-5); }
+.row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-3); }
+.skel { border-radius: var(--radius); background: linear-gradient(90deg, var(--panel) 0%, var(--panel-3) 50%, var(--panel) 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.tile { height: 104px; }
+.line { height: 44px; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.state { margin-block: var(--sp-7); max-width: 620px; padding: var(--sp-6); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--panel); display: grid; gap: var(--sp-3); }
+.state h2 { font-size: var(--fs-xl); }
+.state p { margin: 0; color: var(--ink-2); }
+.state code { font-family: var(--font-mono); font-size: var(--fs-sm); background: var(--panel-3); padding: 2px 6px; border-radius: var(--radius-sm); }
+.state .btn { justify-self: start; }
+.error { border-color: var(--danger); }
+.hint { font-size: var(--fs-sm); }
